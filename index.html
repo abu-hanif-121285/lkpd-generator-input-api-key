@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>AI LKPD Generator - Secure & Fixed</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* CSS Reset & Compatibility */
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #22d3ee;
+            --secondary: #6366f1;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: #0f172a;
+            color: #f8fafc;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        .loader {
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* LKPD Content Styling */
+        .prose {
+            color: #334155;
+            width: 100%;
+            max-width: 100%;
+        }
+
+        .prose h1 { color: #0891b2; font-size: 1.5rem; font-weight: 700; margin-bottom: 1.5rem; text-align: center; border-bottom: none; }
+        .prose h2 { color: #1e293b; font-size: 1.25rem; font-weight: 600; margin: 1.5rem 0 0.75rem; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.5rem; }
+        .prose h3 { color: #334155; font-size: 1.1rem; font-weight: 600; margin-top: 1rem; }
+        .prose b { color: #1e293b; font-weight: 700; }
+        .prose ul, .prose ol { padding-left: 1.5rem; margin-bottom: 1rem; }
+        .prose li { margin-bottom: 0.25rem; }
+        
+        /* Identity Box */
+        .identity-box {
+            width: 100%;
+            max-width: 400px;
+            margin-bottom: 2rem;
+            padding: 1rem;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 8px;
+            background-color: #f8fafc;
+        }
+        .identity-row { display: flex; margin-bottom: 0.5rem; align-items: flex-end; }
+        .identity-label { width: 100px; font-size: 0.85rem; font-weight: 600; color: #475569; }
+        .identity-dots { flex-grow: 1; border-bottom: 1px dotted #94a3b8; height: 1.2rem; }
+
+        /* Table Styling */
+        .table-wrapper { width: 100%; margin: 1.5rem 0; overflow-x: auto; }
+        .prose table { width: 100% !important; border-collapse: collapse; margin-bottom: 1rem; }
+        .prose th, .prose td { border: 1px solid #cbd5e1; padding: 10px; text-align: left; font-size: 0.85rem; vertical-align: top; }
+        .prose th { background-color: #f1f5f9; font-weight: 700; color: #1e293b; }
+
+        /* Quiz Styling */
+        .quiz-container { margin-top: 2rem; width: 100%; border-top: 3px double #e2e8f0; padding-top: 1rem; }
+        .quiz-item { margin-bottom: 1.5rem; page-break-inside: avoid; }
+        .quiz-question { font-weight: 700; display: block; margin-bottom: 0.5rem; color: #1e293b; }
+        .quiz-options { padding-left: 1rem; }
+        .quiz-option { margin-bottom: 0.25rem; display: block; }
+        
+        /* Answer Key */
+        .answer-key {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            border: 1px dashed #ef4444;
+            background-color: #fef2f2;
+            border-radius: 12px;
+            page-break-before: always;
+        }
+        .answer-key h3 { margin-top: 0; color: #b91c1c; }
+
+        .btn-disabled { opacity: 0.6; cursor: not-allowed; pointer-events: none; }
+
+        /* Modal API Key */
+        #apiKeyModal { transition: opacity 0.3s ease; }
+        #apiKeyModal.hidden { pointer-events: none; opacity: 0; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <!-- API Key Modal -->
+    <div id="apiKeyModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 hidden">
+        <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-2xl w-full max-w-md mx-4">
+            <h3 class="text-xl font-bold text-white mb-2">🔑 Setup API Key</h3>
+            <p class="text-slate-400 text-sm mb-4">Masukkan Google Gemini API Key Anda untuk melanjutkan. Key akan disimpan di browser Anda.</p>
+            <input type="password" id="inputApiKey" class="w-full bg-slate-900 border border-slate-600 rounded-xl px-4 py-3 text-white focus:border-cyan-500 outline-none mb-4" placeholder="Paste Key (AIzaSy...) disini">
+            <div class="flex justify-end gap-2">
+                <button onclick="saveApiKey()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2 px-6 rounded-xl transition-all">Simpan</button>
+            </div>
+            <p class="text-[10px] text-slate-500 mt-4 text-center">Dapatkan key gratis di <a href="https://aistudio.google.com/" target="_blank" class="text-cyan-400 hover:underline">Google AI Studio</a></p>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto">
+        <header class="mb-10 flex flex-col items-center text-center relative">
+            <button onclick="showApiKeyModal()" class="absolute right-0 top-0 text-xs bg-slate-800 text-slate-400 px-3 py-1 rounded-full border border-slate-700 hover:text-white transition">⚙️ Config Key</button>
+            
+            <div class="bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 px-4 py-1.5 rounded-full text-[10px] font-bold tracking-widest mb-4">
+                STRICT LAYOUT & ANSWER KEYS 📄
+            </div>
+            <h1 class="text-3xl md:text-5xl font-extrabold text-white leading-tight">
+                LKPD <span class="text-cyan-400">AI</span> GENERATOR
+            </h1>
+            <p class="mt-4 text-slate-400 text-sm md:text-base max-w-xl">
+                Rubrik presisi, kuis vertikal, dan kunci jawaban otomatis.
+            </p>
+        </header>
+
+        <div class="flex flex-col lg:grid lg:grid-cols-12 gap-8 items-start">
+            
+            <aside class="w-full lg:col-span-4 space-y-6">
+                <div class="glass-panel p-6 rounded-3xl border border-white/5">
+                    <h2 class="text-white font-bold mb-6 flex items-center gap-2">
+                        Konfigurasi Perangkat
+                    </h2>
+
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold text-slate-500 uppercase">Fase</label>
+                                <select id="fase" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:border-cyan-500 outline-none">
+                                    <option value="A">Fase A (SD 1-2)</option>
+                                    <option value="B">Fase B (SD 3-4)</option>
+                                    <option value="C">Fase C (SD 5-6)</option>
+                                    <option value="D">Fase D (SMP)</option>
+                                    <option value="E">Fase E (SMA 10)</option>
+                                    <option value="F">Fase F (SMA 11-12)</option>
+                                </select>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold text-slate-500 uppercase">Kelas</label>
+                                <input type="number" id="kelas" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:border-cyan-500 outline-none" placeholder="Cth: 4">
+                            </div>
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold text-slate-500 uppercase">Mata Pelajaran</label>
+                            <input type="text" id="mapel" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:border-cyan-500 outline-none" placeholder="Cth: IPA">
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold text-slate-500 uppercase">Topik Materi</label>
+                            <input type="text" id="materi" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:border-cyan-500 outline-none" placeholder="Cth: Fotosintesis">
+                        </div>
+
+                        <div class="space-y-1">
+                            <div class="flex justify-between items-center">
+                                <label class="text-[10px] font-bold text-slate-500 uppercase">Tujuan</label>
+                                <button id="btnAutoTujuan" class="text-[9px] text-cyan-400 font-bold hover:underline tracking-tighter uppercase">Generate Tujuan</button>
+                            </div>
+                            <textarea id="tujuan" rows="3" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white focus:border-cyan-500 outline-none resize-none" placeholder="Masukkan tujuan..."></textarea>
+                        </div>
+
+                        <button id="btnGenerate" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-4 rounded-2xl transition-all flex items-center justify-center gap-3 shadow-lg shadow-cyan-900/20">
+                            <span>GENERATE LKPD</span>
+                            <div id="loadingIcon" class="loader hidden"></div>
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <main class="w-full lg:col-span-8 space-y-6">
+                <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
+                    <div class="flex items-center gap-3">
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-widest">Preview Lembar Kerja</span>
+                    </div>
+                    <button id="btnWord" class="hidden bg-white hover:bg-slate-100 text-slate-900 px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-colors">
+                        📄 UNDUH WORD
+                    </button>
+                </div>
+
+                <div id="aiToolbar" class="hidden glass-panel p-2 rounded-2xl flex flex-wrap gap-2 sticky top-4 z-20 shadow-xl border border-white/10">
+                    <button id="btnRubrik" class="flex-1 py-3 rounded-xl bg-slate-800 text-emerald-300 text-[11px] font-bold hover:bg-slate-700 transition-all uppercase border border-white/5">✨ Rubrik Penilaian</button>
+                    <button id="btnKuis" class="flex-1 py-3 rounded-xl bg-slate-800 text-purple-300 text-[11px] font-bold hover:bg-slate-700 transition-all uppercase border border-white/5">📝 Kuis + Kunci</button>
+                </div>
+
+                <div id="previewCard" class="bg-white rounded-[2rem] p-6 md:p-12 min-h-[600px] shadow-2xl transition-all relative">
+                    <div id="content-area" class="prose">
+                        <div class="flex flex-col items-center justify-center py-32 text-slate-300">
+                            <p class="text-sm font-medium text-center italic">Konfigurasikan API Key terlebih dahulu, lalu isi data.</p>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // --- KONFIGURASI API ---
+        // Menggunakan model preview terbaru untuk hasil terbaik
+        const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent";
+        
+        // Element References
+        const el = {
+            btnGenerate: document.getElementById('btnGenerate'),
+            btnWord: document.getElementById('btnWord'),
+            content: document.getElementById('content-area'),
+            loading: document.getElementById('loadingIcon'),
+            toolbar: document.getElementById('aiToolbar'),
+            btnRubrik: document.getElementById('btnRubrik'),
+            btnKuis: document.getElementById('btnKuis'),
+            btnAutoTujuan: document.getElementById('btnAutoTujuan'),
+            apiKeyModal: document.getElementById('apiKeyModal'),
+            inputApiKey: document.getElementById('inputApiKey')
+        };
+
+        let currentTopic = "";
+
+        // --- API KEY MANAGEMENT ---
+        function getApiKey() {
+            return localStorage.getItem("gemini_api_key");
+        }
+
+        function saveApiKey() {
+            const key = el.inputApiKey.value.trim();
+            if (!key) return alert("API Key tidak boleh kosong");
+            localStorage.setItem("gemini_api_key", key);
+            el.apiKeyModal.classList.add("hidden");
+            el.apiKeyModal.style.opacity = "0";
+            alert("API Key tersimpan!");
+        }
+
+        function showApiKeyModal() {
+            el.inputApiKey.value = getApiKey() || "";
+            el.apiKeyModal.classList.remove("hidden");
+            // Sedikit delay agar transisi CSS berjalan
+            setTimeout(() => { el.apiKeyModal.style.opacity = "1"; }, 10);
+        }
+
+        // Cek key saat load
+        window.addEventListener('DOMContentLoaded', () => {
+            if (!getApiKey()) showApiKeyModal();
+        });
+
+        // --- UTILS ---
+        function cleanMarkdown(text) {
+            // Hapus pembungkus markdown ```html ... ``` dan ```
+            return text.replace(/```html/gi, '').replace(/```/g, '').trim();
+        }
+
+        const studentIdentityHTML = `
+            <div class="identity-box">
+                <div class="identity-row"><span class="identity-label">Nama Siswa</span>: <div class="identity-dots"></div></div>
+                <div class="identity-row"><span class="identity-label">Kelas</span>: <div class="identity-dots"></div></div>
+                <div class="identity-row"><span class="identity-label">Hari/Tanggal</span>: <div class="identity-dots"></div></div>
+            </div>
+        `;
+
+        // --- AI CALLER ---
+        async function callAI(prompt, systemInstruction = "") {
+            const apiKey = getApiKey();
+            if (!apiKey) {
+                showApiKeyModal();
+                throw new Error("API Key belum diset.");
+            }
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] }
+            };
+
+            let retries = 2; 
+            while (retries > 0) {
+                try {
+                    const response = await fetch(`${endpoint}?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    
+                    const data = await response.json();
+
+                    if (data.error) throw new Error(data.error.message);
+                    if (!data.candidates || data.candidates.length === 0) throw new Error("AI tidak memberikan respon.");
+                    
+                    return cleanMarkdown(data.candidates[0].content.parts[0].text);
+                } catch (e) {
+                    console.error("Error AI:", e);
+                    retries--;
+                    if (retries === 0) throw e;
+                    await new Promise(r => setTimeout(r, 1500));
+                }
+            }
+        }
+
+        // --- EVENT LISTENERS ---
+
+        el.btnGenerate.addEventListener('click', async () => {
+            const config = {
+                fase: document.getElementById('fase').value,
+                kelas: document.getElementById('kelas').value,
+                mapel: document.getElementById('mapel').value,
+                materi: document.getElementById('materi').value,
+                tujuan: document.getElementById('tujuan').value
+            };
+
+            if (!config.materi || !config.tujuan) return alert("Silakan lengkapi Materi dan Tujuan.");
+
+            el.btnGenerate.classList.add('btn-disabled');
+            el.loading.classList.remove('hidden');
+            el.content.innerHTML = `<div class="flex flex-col items-center justify-center py-20 gap-4"><div class="loader"></div><p class="text-slate-400">Sedang menyusun LKPD...</p></div>`;
+            el.toolbar.classList.add('hidden');
+            el.btnWord.classList.add('hidden');
+
+            try {
+                const sys = `Anda adalah Pakar Pendidikan Kurikulum Merdeka. 
+                TUGAS: Buat konten LKPD (Lembar Kerja Peserta Didik) yang menarik dan edukatif.
+                FORMAT OUTPUT: HTML murni (tanpa tag <html>, <head>, <body>, tanpa markdown).
+                STRUKTUR:
+                1. Judul Kegiatan (<h1>)
+                2. Petunjuk Belajar (<ul>)
+                3. Ringkasan Materi Singkat (paragraf)
+                4. Langkah Kegiatan (<h2> dan <ol>)
+                5. Pertanyaan Pemantik/Diskusi
+                STYLE: Gunakan tag <table> untuk data terstruktur. Tabel wajib menggunakan width="100%".
+                Hindari penggunaan CSS class yang kompleks, gunakan tag HTML standar (b, i, u).`;
+                
+                const prompt = `Buat LKPD Fase ${config.fase} Kelas ${config.kelas} Mapel ${config.mapel} tentang ${config.materi}. Tujuan Pembelajaran: ${config.tujuan}. Buat instruksi yang jelas, bahasa yang sesuai usia siswa.`;
+                
+                const html = await callAI(prompt, sys);
+                el.content.innerHTML = studentIdentityHTML + html;
+                currentTopic = config.materi;
+                
+                el.toolbar.classList.remove('hidden');
+                el.btnWord.classList.remove('hidden');
+            } catch (err) {
+                el.content.innerHTML = `<div class="p-6 bg-red-50 text-red-600 rounded-xl text-center border border-red-200">
+                    <p class="font-bold">Gagal Memproses</p>
+                    <p class="text-sm mt-2">${err.message}</p>
+                    <button onclick="showApiKeyModal()" class="mt-4 text-xs underline">Cek API Key</button>
+                </div>`;
+            } finally {
+                el.btnGenerate.classList.remove('btn-disabled');
+                el.loading.classList.add('hidden');
+            }
+        });
+
+        el.btnRubrik.addEventListener('click', async () => {
+            const originalText = el.btnRubrik.innerText;
+            el.btnRubrik.innerText = "⏳ Membuat...";
+            el.btnRubrik.classList.add('btn-disabled');
+            
+            try {
+                const res = await callAI(`Buat tabel rubrik penilaian untuk materi ${currentTopic}. 
+                Output hanya tabel HTML.
+                Kolom: Kriteria Penilaian, Sangat Baik (4), Baik (3), Cukup (2), Perlu Bimbingan (1).
+                Jangan gunakan markdown.`, 
+                `Format HTML murni <table>.`);
+                
+                const div = document.createElement('div');
+                div.innerHTML = `<h2>Rubrik Penilaian</h2><div class="table-wrapper">` + res + `</div>`;
+                el.content.appendChild(div);
+                div.scrollIntoView({ behavior: 'smooth' });
+            } catch (e) {
+                alert("Gagal membuat rubrik: " + e.message);
+            } finally {
+                el.btnRubrik.innerText = originalText;
+                el.btnRubrik.classList.remove('btn-disabled');
+            }
+        });
+
+        el.btnKuis.addEventListener('click', async () => {
+            const originalText = el.btnKuis.innerText;
+            el.btnKuis.innerText = "⏳ Menyusun Soal...";
+            el.btnKuis.classList.add('btn-disabled');
+            
+            try {
+                const sysQuiz = `Anda pembuat soal. Output HTML murni.
+                Format Soal:
+                <div class="quiz-item">
+                   <span class="quiz-question">No. Soal</span>
+                   <div class="quiz-options">
+                      <span class="quiz-option">a. Pilihan</span>
+                      <span class="quiz-option">b. Pilihan</span>
+                      <span class="quiz-option">c. Pilihan</span>
+                      <span class="quiz-option">d. Pilihan</span>
+                   </div>
+                </div>
+                
+                Format Kunci (WAJIB ADA DI AKHIR):
+                <div class="answer-key">
+                    <h3>Kunci Jawaban & Pembahasan</h3>
+                    <ol><li>Jawaban - Pembahasan</li>...</ol>
+                </div>`;
+                
+                const res = await callAI(`Buat 5 soal pilihan ganda HOTS tentang ${currentTopic}.`, sysQuiz);
+                const div = document.createElement('div');
+                div.className = "quiz-container";
+                div.innerHTML = `<h2>Uji Kompetensi</h2>` + res;
+                el.content.appendChild(div);
+                div.scrollIntoView({ behavior: 'smooth' });
+            } catch (e) {
+                alert("Gagal membuat kuis: " + e.message);
+            } finally {
+                el.btnKuis.innerText = originalText;
+                el.btnKuis.classList.remove('btn-disabled');
+            }
+        });
+
+        el.btnAutoTujuan.addEventListener('click', async () => {
+            const materi = document.getElementById('materi').value;
+            if (!materi) return alert("Isi topik materi terlebih dahulu.");
+            
+            el.btnAutoTujuan.innerText = "...";
+            try {
+                const res = await callAI(`Buat 1 kalimat Tujuan Pembelajaran yang spesifik dan terukur untuk materi: ${materi}. Tanpa pembuka/penutup.`, `Plain text only.`);
+                document.getElementById('tujuan').value = res;
+            } catch (e) {
+                alert("Error: " + e.message);
+            } finally {
+                el.btnAutoTujuan.innerText = "GENERATE TUJUAN";
+            }
+        });
+
+        el.btnWord.addEventListener('click', () => {
+            const header = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='[http://www.w3.org/TR/REC-html40](http://www.w3.org/TR/REC-html40)'>
+            <head><meta charset='utf-8'>
+                <style>
+                    body { font-family: 'Arial', sans-serif; padding: 20px; } 
+                    .identity-box { border: 1px solid #000; padding: 10px; margin-bottom: 25px; width: 100%; }
+                    .identity-row { margin-bottom: 10px; border-bottom: 1px dotted #000; padding-bottom: 5px; }
+                    table { border-collapse: collapse; width: 100%; margin: 20px 0; } 
+                    th, td { border: 1px solid black; padding: 8px; vertical-align: top; } 
+                    th { background-color: #eee; font-weight: bold; }
+                    h1 { text-align: center; color: #0891b2; font-size: 16pt; margin-bottom: 20px; }
+                    h2 { color: #1e293b; border-bottom: 1px solid #333; font-size: 13pt; margin-top: 25px; margin-bottom: 10px; }
+                    .quiz-item { margin-bottom: 15px; }
+                    .quiz-question { font-weight: bold; }
+                    .quiz-option { margin-left: 20px; display: block; }
+                    .answer-key { margin-top: 40px; border: 1px dashed #000; padding: 10px; background-color: #f9f9f9; }
+                </style>
+            </head><body>`;
+            
+            const footer = "</body></html>";
+            
+            // Clone konten agar tidak merusak tampilan asli saat manipulasi
+            const contentClone = el.content.cloneNode(true);
+            
+            const blob = new Blob(['\ufeff', header + contentClone.innerHTML + footer], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `LKPD_${currentTopic ? currentTopic.replace(/\s+/g, '_') : 'Baru'}.doc`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 100);
+        });
+    </script>
+</body>
+</html>
